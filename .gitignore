@@ -1,0 +1,45 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+secrets/
+
+# Python
+.venv/
+venv/
+.runtime/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Node.js and generated outputs
+node_modules/
+.next/
+next-env.d.ts
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Operating system files
+Thumbs.db
+.DS_Store
+# Genetic data - may contain sensitive personal information
+*.vcf
+*.vcf.gz
+*.fastq
+*.fastq.gz
+*.bam
+*.cram
