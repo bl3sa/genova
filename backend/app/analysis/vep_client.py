@@ -1,10 +1,15 @@
-import ssl
-import certifi
 import json
+import ssl
 from urllib.request import Request, urlopen
+
+import certifi
 
 
 VEP_URL = "https://rest.ensembl.org/vep/homo_sapiens/region"
+
+
+class UnexpectedVepResponse(ValueError):
+    pass
 
 
 def annotate_variants(variants: list[dict]) -> list[dict]:
@@ -36,12 +41,12 @@ def annotate_variants(variants: list[dict]) -> list[dict]:
 
     ssl_context = ssl.create_default_context(cafile=certifi.where())
 
-    with urlopen(
-        request,
-        timeout=30,
-        context=ssl_context
-        ) as response:
+    with urlopen(request, timeout=30, context=ssl_context) as response:
+        try:
+            result = json.loads(response.read())
+        except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise UnexpectedVepResponse from error
 
-        result = json.loads(response.read().decode("utf-8"))
-
+    if not isinstance(result, list) or not all(isinstance(annotation, dict) for annotation in result):
+        raise UnexpectedVepResponse
     return result

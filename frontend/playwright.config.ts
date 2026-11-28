@@ -17,7 +17,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `${python} -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 38100`,
+      command: `${python} -m uvicorn browser_app:app --app-dir frontend/tests --host 127.0.0.1 --port 38100`,
       cwd: projectRoot,
       env: { AI_API_KEY: "", NCBI_API_KEY: "", PYTHON_DOTENV_DISABLED: "1" },
       url: `${backend}/health`,

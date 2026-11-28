@@ -43,3 +43,4 @@ Thumbs.db
 *.fastq.gz
 *.bam
 *.cram
+test-temp/

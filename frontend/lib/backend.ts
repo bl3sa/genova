@@ -4,7 +4,7 @@ import { parseEnv } from "node:util";
 import { NextResponse } from "next/server";
 import { serviceUnavailable } from "./explorer";
 
-function getBackendUrl() {
+export function getBackendUrl() {
   if (process.env.BACKEND_URL) return process.env.BACKEND_URL;
 
   try {

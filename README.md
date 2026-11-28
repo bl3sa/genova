@@ -1,6 +1,6 @@
 # Genova
 
-Genova is a university hackathon project for genetic analysis and AI-assisted interpretation. Genetic Analysis opens at `/` with a preview of the analysis workflow. Genome Explorer at `/explorer` provides genetics explanations, variant glossary entries, human gene lookup, and source links.
+Genova is a university hackathon project for genetic analysis and AI-assisted interpretation. Genetic Analysis opens at `/` and annotates human VCF variants with Ensembl VEP. Genome Explorer at `/explorer` provides genetics explanations, variant glossary entries, human gene lookup, and source links.
 
 ## Windows setup
 
@@ -49,18 +49,25 @@ Open [Genetic Analysis](http://localhost:3000) or [Genome Explorer](http://local
 
 ### Try the Genetic Analysis workspace
 
-The workspace previews Upload → Analyze → Interpret → Review. File selection and bounded format checks run locally in the browser. The `.vcf` check reads the file-format header, and the `.vcf.gz` check reads the gzip signature. Server uploads, full file and reference assembly validation, biological results, and AI interpretation are in development.
+Choose an uncompressed human `.vcf` file using GRCh38. The browser checks the file extension and version header. **Run analysis** uploads the VCF via Next.js to FastAPI at `POST /api/upload-vcf` with multipart field `file`. FastAPI checks the record format and sends variant coordinates, identifiers, and alleles to Ensembl VEP. Results show the number of processed records, a plain-language summary of the reported consequences, and available source links. Ensembl predicts molecular effects. Clinical significance requires additional evidence.
 
-To try file selection, create a synthetic VCF header in PowerShell.
+To prepare the demo file, run this in PowerShell. It creates a synthetic GRCh38 VCF with one row from Ensembl’s public API example and only the required variant columns. [Ensembl VEP example](https://rest.ensembl.org/documentation/info/vep_region_post)
 
 ```powershell
 $genovaPreview = Join-Path $env:TEMP ("genova-{0}.vcf" -f [guid]::NewGuid())
-@('##fileformat=VCFv4.3', "#CHROM`tPOS`tID`tREF`tALT`tQUAL`tFILTER`tINFO") |
+@('##fileformat=VCFv4.3', '##reference=GRCh38', "#CHROM`tPOS`tID`tREF`tALT`tQUAL`tFILTER`tINFO", "21`t26960070`trs116645811`tG`tA`t.`t.`t.") |
   Set-Content -LiteralPath $genovaPreview -Encoding ascii
 $genovaPreview
 ```
 
-On the homepage, choose **Start genetic analysis** and select or drop the printed file. The workspace shows file information after the local check. Remove the file to restore the empty state, or drop a `.txt` file to see the unsupported-format message.
+### 75-second demo
+
+Start FastAPI and Next.js and create the demo file before presenting. To use a production frontend, run `npm.cmd run build` and `npm.cmd run start` from `frontend`.
+
+1. **0–15 s** — Open the homepage, click **Start genetic analysis**, and select the generated file. Point out the basic format check and the upload notice.
+2. **15–40 s** — Click **Run analysis**. Show the processed count and the result for `rs116645811` at `21:26960070`.
+3. **40–60 s** — Read the main finding, point to the clinical significance note, and open a link under **Supporting sources**.
+4. **60–75 s** — Open **Genome Explorer**, search `mutaton`, and select the suggested **mutation** to show the beginner explanation and its source.
 
 ### Try the Variant glossary
 
@@ -94,7 +101,7 @@ FastAPI gathers evidence before requesting an optional AI explanation. It suppli
 
 FastAPI also serves the variant glossary from `backend/app/explorer/variant_terms.py` using the dependencies above. The glossary displays the supplied wording and sources. `/api/explore` can return a glossary entry by name, and `/api/explore/glossary` supports browsing by `q` and `category`.
 
-Future genetic analysis belongs in `backend/app/analysis/`. See the integration guide for the planned FastAPI handoff. [INTEGRATION.md](INTEGRATION.md)
+The VCF upload route, parser, and VEP client live in `backend/app/analysis/`. [INTEGRATION.md](INTEGRATION.md)
 
 ## Checks
 
@@ -112,7 +119,7 @@ npm.cmd run build
 npm.cmd run test:e2e
 ```
 
-The Playwright suite starts its own production frontend and FastAPI server. On Windows it uses installed Google Chrome. Set `PLAYWRIGHT_CHANNEL` to `msedge` to use installed Edge. On other platforms, install the test browser with `npx playwright install chromium` before running the suite.
+The Playwright suite starts its own production frontend and FastAPI server. The test server uses a fixed Ensembl transport response for upload and failure tests. On Windows it uses installed Google Chrome. Set `PLAYWRIGHT_CHANNEL` to `msedge` to use installed Edge. On other platforms, install the test browser with `npx playwright install chromium` before running the suite.
 
 To check FastAPI directly while it is running, use PowerShell.
 
@@ -130,7 +137,7 @@ If the site cannot reach FastAPI, check that the health endpoint responds and th
 ```text
 frontend/              Next.js pages, styles, and server proxy
 backend/app/           FastAPI and Genome Explorer
-backend/app/analysis/  Location for future Python analysis functions
+backend/app/analysis/  VCF upload route, parser, and Ensembl VEP client
 tests/                 Python tests
 ```
 

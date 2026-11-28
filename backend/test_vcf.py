@@ -1,6 +1,6 @@
 import json
 from io import BytesIO
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 import pytest
 from fastapi.testclient import TestClient
@@ -8,6 +8,9 @@ from fastapi.testclient import TestClient
 from backend.app.analysis import vep_client
 from backend.app.analysis.vcf_parser import parse_vcf
 from backend.app.config import Settings
+
+
+VCF_HEADER = b"##fileformat=VCFv4.3\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n"
 
 
 @pytest.fixture
@@ -96,3 +99,79 @@ def test_upload_vcf_reports_vep_connection_failure(synthetic_vcf, api_client, mo
 
     assert response.status_code == 502
     assert "Could not connect to Ensembl VEP" in response.json()["detail"]
+
+
+def test_upload_vcf_with_no_records_skips_ensembl(api_client, monkeypatch):
+    def unexpected_request(*args, **kwargs):
+        pytest.fail("An empty VCF should not be sent to Ensembl")
+
+    monkeypatch.setattr(vep_client, "urlopen", unexpected_request)
+    response = api_client.post("/api/upload-vcf", files={"file": ("empty.vcf", VCF_HEADER, "text/plain")})
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "No variant records were found in this VCF file."
+
+
+@pytest.mark.parametrize(
+    ("content", "detail"),
+    [
+        (b"", "The VCF file is empty"),
+        (b"21\t101\t.\tA\tG\t.\t.\t.\n", "must start with a VCF version header"),
+        (b"##fileformat=VCFv4.3\n", "missing its tab-separated #CHROM column header"),
+        (VCF_HEADER + b"21\tnot-a-position\t.\tA\tG\t.\t.\t.\n", "VCF line 3 has an invalid position"),
+        (
+            VCF_HEADER + b"21\t101\t.\tA\tG\t.\t.\t.\n21\t102\t.\tC\tT\n",
+            "VCF line 4 has 5 columns. Expected 8 tab-separated columns.",
+        ),
+        (VCF_HEADER + b"21\t101\t.\t\tG\t.\t.\t.\n", "VCF line 3 has an empty field"),
+        (b"\xff\xff", "could not be read as UTF-8 text"),
+    ],
+)
+def test_upload_vcf_rejects_invalid_content_before_annotation(api_client, monkeypatch, content, detail):
+    def unexpected_request(*args, **kwargs):
+        pytest.fail("An invalid VCF should not be sent to Ensembl")
+
+    monkeypatch.setattr(vep_client, "urlopen", unexpected_request)
+    response = api_client.post("/api/upload-vcf", files={"file": ("invalid.vcf", content, "text/plain")})
+
+    assert response.status_code == 400
+    assert detail in response.json()["detail"]
+
+
+def test_upload_vcf_preserves_processed_records_when_ensembl_has_no_annotations(synthetic_vcf, api_client, monkeypatch):
+    monkeypatch.setattr(vep_client, "urlopen", lambda *args, **kwargs: BytesIO(b"[]"))
+
+    response = api_client.post(
+        "/api/upload-vcf", files={"file": (synthetic_vcf.name, synthetic_vcf.read_bytes(), "text/plain")}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["number_of_variants"] == 2
+    assert response.json()["annotations"] == []
+
+
+@pytest.mark.parametrize("body", [b"not JSON", b'{"unexpected": true}', b"[1]"])
+def test_upload_vcf_reports_unexpected_ensembl_response(synthetic_vcf, api_client, monkeypatch, body):
+    monkeypatch.setattr(vep_client, "urlopen", lambda *args, **kwargs: BytesIO(body))
+
+    response = api_client.post(
+        "/api/upload-vcf", files={"file": (synthetic_vcf.name, synthetic_vcf.read_bytes(), "text/plain")}
+    )
+
+    assert response.status_code == 502
+    assert response.json()["detail"] == "Ensembl VEP returned an unexpected annotation response. Try again."
+
+
+def test_upload_vcf_does_not_echo_ensembl_error_body(synthetic_vcf, api_client, monkeypatch):
+    def upstream_error(request, **kwargs):
+        raise HTTPError(request.full_url, 400, "Bad Request", None, BytesIO(b"synthetic echoed variant data"))
+
+    monkeypatch.setattr(vep_client, "urlopen", upstream_error)
+
+    response = api_client.post(
+        "/api/upload-vcf", files={"file": (synthetic_vcf.name, synthetic_vcf.read_bytes(), "text/plain")}
+    )
+
+    assert response.status_code == 502
+    assert "could not annotate" in response.json()["detail"]
+    assert "synthetic echoed variant data" not in response.text

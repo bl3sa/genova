@@ -6,8 +6,8 @@ from urllib.error import HTTPError, URLError
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from starlette.concurrency import run_in_threadpool
 
-from .vcf_parser import parse_vcf
-from .vep_client import annotate_variants
+from .vcf_parser import VcfFormatError, parse_vcf
+from .vep_client import UnexpectedVepResponse, annotate_variants
 
 router = APIRouter(prefix="/api", tags=["VCF"])
 
@@ -30,34 +30,36 @@ async def upload_vcf(file: UploadFile = File(...)):
             suffix=".vcf",
             delete=False
         ) as temp_file:
-            temp_file.write(await file.read())
             temp_path = temp_file.name
+            temp_file.write(await file.read())
 
         # Parse the VCF file
         variants = await run_in_threadpool(parse_vcf, temp_path)
+        if not variants:
+            raise HTTPException(status_code=400, detail="No variant records were found in this VCF file.")
 
         # Annotate variants with Ensembl VEP
         try:
             annotations = await run_in_threadpool(annotate_variants, variants)
 
         except HTTPError as error:
-            error_details = error.read().decode(
-                "utf-8", errors="replace"
-            )
-            print("VEP HTTP ERROR:", error.code, error_details)
-
+            error.close()
             raise HTTPException(
                 status_code=502,
-                detail=f"Ensembl VEP error {error.code}: {error_details}"
-            )
+                detail="Ensembl VEP could not annotate the VCF. Check that the file uses GRCh38 or try again later."
+            ) from error
 
-        except (URLError, TimeoutError, OSError, ValueError) as error:
-            print("VEP CONNECTION ERROR:", repr(error))
-
+        except UnexpectedVepResponse as error:
             raise HTTPException(
                 status_code=502,
-                detail=f"Could not connect to Ensembl VEP: {error}"
-            )
+                detail="Ensembl VEP returned an unexpected annotation response. Try again."
+            ) from error
+
+        except (URLError, OSError) as error:
+            raise HTTPException(
+                status_code=502,
+                detail="Could not connect to Ensembl VEP. Try again in a moment."
+            ) from error
 
         return {
             "filename": file.filename,
@@ -66,11 +68,14 @@ async def upload_vcf(file: UploadFile = File(...)):
             "annotations": annotations
         }
 
-    except (UnicodeDecodeError, ValueError):
+    except VcfFormatError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+    except UnicodeDecodeError as error:
         raise HTTPException(
             status_code=400,
-            detail="Could not read the VCF file."
-        )
+            detail="The VCF could not be read as UTF-8 text. Choose an uncompressed .vcf file."
+        ) from error
 
     finally:
         if temp_path:

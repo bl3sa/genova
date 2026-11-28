@@ -1,0 +1,66 @@
+.results {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+  margin-top: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.summary {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid #4d406c;
+  border-radius: 0.65rem;
+  background: #211d35;
+}
+
+.summary p:first-child { color: #e5ddfa; font-weight: 650; }
+.summary strong { color: #d7c8ff; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.summary p:last-child { display: flex; align-items: flex-start; gap: 0.35rem; color: var(--muted); font-size: 0.82rem; }
+.summary svg { flex: none; margin-top: 0.15rem; }
+.summary span { min-width: 0; }
+
+.context, .muted { color: var(--muted); font-size: 0.825rem; line-height: 1.5; }
+.links a { color: #d4c4fa; text-decoration: underline; text-underline-offset: 0.18em; }
+.links a:hover { color: #efe7ff; }
+.links svg { display: inline; vertical-align: -0.15em; }
+
+.variants { display: grid; gap: 0.65rem; padding: 0; list-style: none; }
+.card {
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: #101322;
+}
+
+.variantHeading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.55rem; }
+.variantHeading h3, .unmatched h3, .card > h4 { color: #e2d9f8; font-size: 0.96rem; font-weight: 660; }
+.location, .alleles dd { color: #c2b6e5; font-family: ui-monospace, monospace; font-size: 0.8rem; }
+.location span, .alleles dt { color: var(--muted); font-family: var(--body-font); font-size: 0.78rem; }
+.alleles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.alleles div { min-width: 0; padding: 0.38rem 0.52rem; border: 1px solid var(--line); border-radius: 0.4rem; }
+.alleles dd { margin-top: 0.15rem; }
+
+.annotation {
+  display: grid;
+  gap: 0.65rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--line);
+}
+
+.section { display: grid; gap: 0.3rem; }
+.annotationLabel { color: #c9bddf; font-size: 0.8rem; font-weight: 650; }
+.annotationLabel span { margin-inline-start: 0.28rem; color: var(--muted); font-family: ui-monospace, monospace; font-weight: 450; }
+.consequences { display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0; list-style: none; }
+.consequences li { padding: 0.18rem 0.45rem; border: 1px solid var(--line); border-radius: 0.35rem; color: #e8e0f5; font-size: 0.79rem; }
+.finding { display: grid; gap: 0.15rem; padding: 0.45rem 0.62rem; border-inline-start: 2px solid #a997e0; border-radius: 0.2rem; background: #211d35; }
+.finding h5, .explanations dt { color: #e8e0f5; font-size: 0.8rem; font-weight: 650; }
+.finding p, .explanations dd { color: #ccc4df; font-size: 0.82rem; line-height: 1.5; }
+.explanations { display: grid; gap: 0.32rem; }
+.links { display: flex; flex-wrap: wrap; gap: 0.15rem 0.65rem; padding: 0; list-style: none; color: #cfc2e4; font-size: 0.8rem; }
+.links li { min-width: 0; }
+.unmatched { display: grid; gap: 0.5rem; }

@@ -1,6 +1,6 @@
 # Python analysis integration
 
-Genetic Analysis opens at `/`. The current workspace selects files and previews limited format checks in the browser. Its planned inputs are VCF (`.vcf`) and gzip-compressed VCF (`.vcf.gz`). Server uploads, results, and AI interpretation are in development. Genome Explorer runs independently at `/explorer` using its existing API endpoints.
+Genetic Analysis opens at `/` and accepts uncompressed human `.vcf` files using GRCh38. The browser checks the VCF version header. On **Run analysis**, the Next.js proxy forwards the multipart `file` field to FastAPI’s `POST /api/upload-vcf`. Genome Explorer runs independently at `/explorer` using its existing API endpoints.
 
 ## For the Python teammate
 
@@ -11,10 +11,10 @@ Genetic Analysis opens at `/`. The current workspace selects files and previews 
 
 ## For the website integration
 
-Agree on one example input and its expected output before adding a route. Define the analysis request and response in a dedicated FastAPI adapter. The adapter will validate file contents and the reference assembly, call the typed Python functions in `backend/app/analysis/`, translate expected failures into helpful errors, and return structured findings for the website.
+The upload route calls `parse_vcf` and `annotate_variants` in `backend/app/analysis/`. It returns `filename`, `number_of_variants`, `variants`, and `annotations`. The backend sends variant coordinates, IDs, and alleles to Ensembl VEP. The user supplies the GRCh38 file, and the endpoint uses Ensembl’s human GRCh38 service. [Ensembl human assembly](https://rest.ensembl.org/info/assembly/homo_sapiens)
 
-The workspace will use those structured findings to display biological results. FastAPI will retrieve evidence for each finding and include source links, record identifiers, and review status when available. The AI interpretation will use that evidence and the agreed result fields so readers can review the findings and their sources.
+The workspace displays those results with plain-language definitions of reported consequence terms and links from available identifiers. Any future AI interpretation should use the agreed result fields and independently retrieved evidence.
 
 Changes to the underlying Python functions can be integrated entirely in the backend while the API's response format stays stable. If a new result requires a new field or display, agree on that change together before updating the UI.
 
-Use public or synthetic fixtures for the first integration. Decide together how the future upload feature will handle file size, storage, and deletion before accepting personal genetic data. If you later use an AI explanation for an analysis result, decide which result fields may be sent to the provider and keep raw uploads in the analysis path.
+Use public or synthetic files for integration tests. FastAPI reads the upload from a temporary file and removes it after processing. Keep raw uploads in the analysis path when adding future explanations.

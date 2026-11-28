@@ -99,12 +99,12 @@
 
 .columns {
   display: grid;
-  grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.28fr);
   gap: 1rem;
   align-items: start;
 }
 
-.uploadPanel { scroll-margin-top: 1rem; }
+.uploadPanel, .resultsPanel { scroll-margin-top: 1rem; }
 .panelHeading { display: flex; align-items: flex-start; gap: 0.7rem; }
 .panelHeading p { margin-top: 0.35rem; color: var(--muted); font-size: 0.875rem; line-height: 1.6; }
 
@@ -167,7 +167,6 @@
 
 .formats { margin-top: 1rem; }
 .formats h3 { margin-bottom: 0.48rem; font-size: 0.87rem; font-weight: 650; }
-.formats dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
 .formats dl > div { padding: 0.5rem 0.62rem; border: 1px solid var(--line); border-radius: 0.5rem; }
 .formats dt { color: #d7caff; font-size: 0.83rem; font-weight: 650; }
 .formats dd { margin-top: 0.15rem; color: var(--muted); font-size: 0.78rem; line-height: 1.45; }
@@ -182,7 +181,10 @@
   border-top: 1px solid var(--line);
 }
 
+.runButton { border-color: var(--button); background: var(--button); color: #141027; }
+.runButton:not(:disabled):hover { border-color: #c7bbff; background: #c7bbff; }
 .runButton:disabled { border-color: #33394e; background: #1a1e2f; color: #a6adc5; cursor: not-allowed; }
+.runButton[aria-busy="true"] { cursor: wait; }
 .uploadActions p { flex: 1 1 13rem; color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
 .emptyStack { display: grid; gap: 0.65rem; margin-top: 1rem; }
 
@@ -200,6 +202,8 @@
 .emptyState > svg { flex: none; margin-top: 0.1rem; color: #b2a5df; }
 .emptyState h3 { font-size: 0.92rem; font-weight: 650; }
 .emptyState p { margin-top: 0.27rem; color: var(--muted); font-size: 0.84rem; line-height: 1.5; }
+.analysisError { border-color: #704358; background: #291e2c; }
+.analysisError > svg, .analysisError h3 { color: #f0bdd2; }
 .evidence .panelHeading p { max-width: 50rem; }
 .evidenceLinks { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.85rem; }
 
@@ -226,13 +230,11 @@
   .workspace { padding-top: 1.55rem; }
   .intro h1 { max-width: 100%; }
   .columns { grid-template-columns: 1fr; }
-  .emptyStack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 40rem) {
   .intro h1 { text-wrap: initial; }
   .workflow ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .emptyStack { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 22rem) {

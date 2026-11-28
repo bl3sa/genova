@@ -7,7 +7,7 @@ import { SiteFooter } from "../components/site-footer";
 
 export const metadata: Metadata = {
   title: { default: "Genetic Analysis | Genova", template: "%s | Genova" },
-  description: "Genova’s genetic analysis workspace connects a local variant file preview with the planned workflow for biological findings, AI interpretation, and scientific evidence.",
+  description: "Annotate human VCF variants with Ensembl VEP and review predicted effects, plain-language explanations, and supporting records in Genova.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
