@@ -12,6 +12,9 @@ class VariantTerm(TypedDict):
     sources: list[tuple[str, str]]
 
 
+POINT_MUTATION_SUBSTITUTION = "Point mutation (substitution)"
+
+
 VARIANT_TERMS: dict[str, VariantTerm] = {
     "Germline mutation": {
         "category": "Classification by origin",
@@ -62,7 +65,7 @@ VARIANT_TERMS: dict[str, VariantTerm] = {
         ]
     },
 
-    "Single-nucleotide substitution": {
+    POINT_MUTATION_SUBSTITUTION: {
         "category": "Classification by molecular change",
         "simple": (
             "A change in which one DNA nucleotide is replaced by another."

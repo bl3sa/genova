@@ -4,7 +4,7 @@ from .catalog import ALIASES as CONCEPT_ALIASES
 from .catalog import CONCEPTS
 from .matching import is_spelling_match, is_term_query, normalize_glossary_text
 from .models import ExplorerResult, GlossaryDetails, GlossaryResult, Source
-from .variant_terms import VARIANT_TERMS
+from .variant_terms import POINT_MUTATION_SUBSTITUTION, VARIANT_TERMS
 
 
 TITLES = {normalize_glossary_text(title): title for title in VARIANT_TERMS}
@@ -13,10 +13,9 @@ CATEGORY_BY_KEY = {normalize_glossary_text(category): category for category in C
 ALIASES = {
     "germline": "Germline mutation",
     "somatic": "Somatic mutation",
-    "point mutation": "Single-nucleotide substitution",
-    "substitution": "Single-nucleotide substitution",
-    "single nucleotide substitution": "Single-nucleotide substitution",
-    "point mutation (substitution)": "Single-nucleotide substitution",
+    "point mutation": POINT_MUTATION_SUBSTITUTION,
+    "substitution": POINT_MUTATION_SUBSTITUTION,
+    "single nucleotide substitution": POINT_MUTATION_SUBSTITUTION,
     "silent": "Silent / synonymous",
     "silent mutation": "Silent / synonymous",
     "synonymous": "Silent / synonymous",
@@ -42,8 +41,8 @@ CONCEPT_NAMES = {
 }
 
 CHROMOSOME_REFERENCE_NOTE = (
-    "This entry describes structural chromosome changes, not numerical "
-    "chromosome abnormalities such as trisomy or monosomy."
+    "The original MedlinePlus citation covers changes in chromosome number, such as trisomy and monosomy. "
+    "The companion article covers the structural chromosome changes described in this entry."
 )
 VERIFICATION_NOTES = {
     "Germline mutation": [
@@ -54,9 +53,9 @@ VERIFICATION_NOTES = {
         "NCI’s somatic mutation definition excludes changes in egg or sperm cells. "
         "The inheritance exception in the impact section concerns gonadal mosaicism, when some egg or sperm cells carry the change."
     ],
-    "Point mutation (substitution)": [
-          "This entry describes a substitution of one nucleotide for another. "
-          "The term point mutation is sometimes used more broadly for single-base changes."
+    POINT_MUTATION_SUBSTITUTION: [
+        "This entry covers single-nucleotide substitutions. NHGRI uses point mutation more broadly "
+        "for the substitution, insertion, or deletion of one base pair."
     ],
     "Nonsense": [
         "The example uses RNA codons. The definition describes the underlying DNA substitution."

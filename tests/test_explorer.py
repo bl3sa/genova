@@ -117,6 +117,30 @@ def test_explorer_resolves_variant_terms_before_ai_or_gene_lookup(query, title):
     assert result["glossary"]["example"] == VARIANT_TERMS[title]["example"]
 
 
+@pytest.mark.parametrize(
+    "query",
+    ["  POINT   MUTATION (SUBSTITUTION) ", "single-nucleotide substitution", "substitution"],
+)
+def test_point_mutation_spellings_share_the_same_qualified_entry_and_scope_note(query):
+    title = "Point mutation (substitution)"
+    with make_client(unexpected_request, Settings(ai_api_key="test")) as client:
+        result = client.get("/api/explore", params={"q": query})
+        glossary = client.get(
+            "/api/explore/glossary",
+            params={"q": query, "category": "Classification by molecular change"},
+        )
+
+    assert result.status_code == glossary.status_code == 200
+    canonical = result.json()
+    assert canonical["title"] == title
+    assert glossary.json()["entries"] == [canonical]
+    assert "suggestion" not in canonical
+    assert any(source["url"].endswith("/Point-Mutation") for source in canonical["sources"])
+    note = canonical["glossary"]["verification_notes"][0]
+    assert "single-nucleotide substitutions" in note
+    assert "insertion" in note and "deletion" in note
+
+
 def test_variant_browse_filters_by_category_and_partial_definition():
     with make_client(unexpected_request) as client:
         response = client.get(
@@ -312,14 +336,18 @@ def test_explorer_does_not_guess_for_short_unrelated_or_ambiguous_terms_or_ident
     assert "suggestion" not in response.json()
 
 
-def test_variant_reference_flags_preserve_the_original_citation():
+@pytest.mark.parametrize("title", ["Inversion", "Translocation", "Chromosomal mutations"])
+def test_variant_reference_flags_preserve_the_original_citation(title):
     with make_client(unexpected_request) as client:
-        response = client.get("/api/explore", params={"q": "inversion"})
+        response = client.get("/api/explore", params={"q": title.lower()})
 
     assert response.status_code == 200
     result = response.json()
-    assert result["sources"][0]["url"] == VARIANT_TERMS["Inversion"]["sources"][0][1]
-    assert "chromosome number" in result["glossary"]["verification_notes"][0]
+    assert result["sources"][0]["url"] == VARIANT_TERMS[title]["sources"][0][1]
+    assert result["sources"][0]["url"].endswith("/chromosomalconditions/")
+    note = result["glossary"]["verification_notes"][0]
+    assert "chromosome number" in note
+    assert "structural chromosome changes" in note
     companion = result["glossary"]["verification_sources"][0]
     assert companion["url"].endswith("/structuralchanges/")
     assert companion["url"] not in [source["url"] for source in result["sources"]]

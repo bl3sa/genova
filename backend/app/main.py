@@ -5,6 +5,7 @@ from typing import Annotated
 import httpx
 from fastapi import FastAPI, HTTPException, Query, Request
 
+from .analysis.vcf_routes import router as vcf_router
 from .config import Settings
 from .explorer.glossary import CATEGORY_BY_KEY, search_glossary
 from .explorer.matching import normalize_glossary_text
@@ -33,6 +34,7 @@ def create_app(
             yield
 
     application = FastAPI(title="Genova API", lifespan=lifespan)
+    application.include_router(vcf_router)
 
     @application.get("/health")
     async def health() -> dict[str, str]:

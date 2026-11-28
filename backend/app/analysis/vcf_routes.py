@@ -4,6 +4,7 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
+from starlette.concurrency import run_in_threadpool
 
 from .vcf_parser import parse_vcf
 from .vep_client import annotate_variants
@@ -33,11 +34,11 @@ async def upload_vcf(file: UploadFile = File(...)):
             temp_path = temp_file.name
 
         # Parse the VCF file
-        variants = parse_vcf(temp_path)
+        variants = await run_in_threadpool(parse_vcf, temp_path)
 
         # Annotate variants with Ensembl VEP
         try:
-            annotations = annotate_variants(variants)
+            annotations = await run_in_threadpool(annotate_variants, variants)
 
         except HTTPError as error:
             error_details = error.read().decode(
