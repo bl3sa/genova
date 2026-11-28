@@ -33,10 +33,8 @@ VARIANT_TERMS: dict[str, VariantTerm] = {
             "a disease depends on the gene, variant and inheritance pattern."
         ),
         "sources": [
-            ("NCI – Cancer Genetics Overview",
-             "https://www.cancer.gov/about-cancer/causes-prevention/genetics/genetic-testing-fact-sheet"),
-            ("NCI – Germline and somatic variants",
-             "https://www.cancer.gov/publications/dictionaries/genetics-dictionary")
+            ("NCI – Germline mutation",
+             "https://www.cancer.gov/publications/dictionaries/genetics-dictionary/def/germline-mutation")
         ]
     },
 
@@ -64,7 +62,7 @@ VARIANT_TERMS: dict[str, VariantTerm] = {
         ]
     },
 
-    "Point mutation (substitution)": {
+    "Single-nucleotide substitution": {
         "category": "Classification by molecular change",
         "simple": (
             "A change in which one DNA nucleotide is replaced by another."
@@ -134,14 +132,16 @@ VARIANT_TERMS: dict[str, VariantTerm] = {
     "Nonsense": {
         "category": "Point mutation consequence",
         "simple": (
-            "A DNA substitution that changes an amino-acid codon "
-            "into a premature stop codon."
+           "A coding-strand DNA codon changes from CAG to TAG. "
+           "The corresponding mRNA codon changes from CAG to UAG, "
+           "creating a premature stop codon."
         ),
         "mechanism": (
             "Translation stops earlier than expected, potentially "
             "producing a shortened protein or triggering mRNA degradation."
         ),
-        "example": "A codon specifying an amino acid becomes UAG, UAA or UGA.",
+        "example": "A coding-strand DNA codon changes from CAG to TAG;"
+                   "the corresponding mRNA codon changes from CAG to UAG.",
         "impact": (
             "May result in loss of protein function, but the effect "
             "depends on the position, transcript and biological context."
@@ -158,7 +158,8 @@ VARIANT_TERMS: dict[str, VariantTerm] = {
         "mechanism": (
             "Additional DNA bases are incorporated into the sequence."
         ),
-        "example": "Original: ATG-CGA → Changed: ATG-ACGA",
+        "example":    "Original: ATGCGA\n"
+    "Changed: ATGACGA (an A is inserted after the third nucleotide).",
         "impact": (
             "Depending on the number of inserted bases and their location, "
             "the change may cause a frameshift or an in-frame insertion."
@@ -175,7 +176,8 @@ VARIANT_TERMS: dict[str, VariantTerm] = {
         "mechanism": (
             "Genetic material is lost from the sequence."
         ),
-        "example": "Original: ATG-CGA → Changed: ATG-GA",
+        "example": "Original: ATGCGA\n"
+                   "Changed: ATGGA (the C at position 4 is deleted).",
         "impact": (
             "Can cause a frameshift, an in-frame deletion or, "
             "if large enough, the loss of an entire gene or chromosome region."
@@ -198,8 +200,8 @@ VARIANT_TERMS: dict[str, VariantTerm] = {
             "by three changes how downstream bases are grouped."
         ),
         "example": (
-            "Original: ATG | AAA | GGC\n"
-            "After deletion: ATG | AAG | GC..."
+                "Original: ATG | AAA | GGC | TTT\n"
+                "After deletion of one A: ATG | AAG | GCT | TT..."
         ),
         "impact": (
             "Can change many downstream amino acids and introduce "
@@ -221,7 +223,8 @@ VARIANT_TERMS: dict[str, VariantTerm] = {
             "The reading frame is maintained, but one or more amino acids "
             "are added or removed from the protein."
         ),
-        "example": "Deletion of three nucleotides removes one amino acid.",
+        "example":  "Original: ATG | AAA | GGC\n"
+                    "After deletion of the complete AAA codon: ATG | GGC.",
         "impact": (
             "Can still substantially affect protein structure or function."
         ),
@@ -234,8 +237,9 @@ VARIANT_TERMS: dict[str, VariantTerm] = {
     "Chromosomal mutations": {
         "category": "Chromosomal structural changes",
         "simple": (
-            "Large-scale changes affecting chromosome structure "
-            "or chromosome segments."
+                "Large-scale changes affecting the structure of chromosomes "
+                "or chromosome segments, such as deletions, duplications, "
+                "inversions and translocations."
         ),
         "mechanism": (
             "Chromosome segments can be lost, duplicated, reversed "
@@ -245,8 +249,9 @@ VARIANT_TERMS: dict[str, VariantTerm] = {
             "A segment of chromosome 1 is transferred to chromosome 2."
         ),
         "impact": (
-            "Can change gene dosage, disrupt genes or alter their "
-            "regulatory environment."
+           "Can alter gene dosage and may affect the amount of gene product. "
+           "However, increased copy number does not always lead to a proportional "
+           "increase in gene expression."
         ),
         "sources": [
             ("MedlinePlus – Chromosomal conditions",
@@ -301,6 +306,8 @@ VARIANT_TERMS: dict[str, VariantTerm] = {
         "example": (
             "A segment of chromosome 9 becomes attached to chromosome 22."
         ),
+
+
         "impact": (
             "Can disrupt genes, create fusion genes or change gene regulation."
         ),
@@ -309,4 +316,5 @@ VARIANT_TERMS: dict[str, VariantTerm] = {
              "https://medlineplus.gov/genetics/understanding/mutationsanddisorders/chromosomalconditions/")
         ]
     }
+
 }
