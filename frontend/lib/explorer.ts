@@ -23,13 +23,13 @@ export type ExplorerResult = {
   sources: Source[];
   notice: string | null;
   glossary?: GlossaryDetails | null;
+  suggestion?: string | null;
 };
-
-export type GlossaryEntry = ExplorerResult & { glossary: GlossaryDetails };
 
 export type GlossaryResults = {
   categories: string[];
-  entries: GlossaryEntry[];
+  entries: ExplorerResult[];
+  suggestion?: string | null;
 };
 
 export type SearchState =

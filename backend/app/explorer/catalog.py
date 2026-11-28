@@ -86,6 +86,12 @@ CONCEPTS = {
         "A genotype describes which versions of DNA someone has at a particular location in the genome.",
         "For a site where either C or T can appear, a person with one copy of each would have the genotype CT at that site. Genotype can help explain some observable traits.",
     ),
+    "heterozygous": concept(
+        "Heterozygous",
+        "heterozygous",
+        "Being heterozygous means having two different versions of the DNA at a particular location.",
+        "Those versions are called alleles. For example, a person with one A allele and one G allele at the same site is heterozygous at that site.",
+    ),
     "phenotype": concept(
         "Phenotype",
         "Phenotype",

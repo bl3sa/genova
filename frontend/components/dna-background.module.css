@@ -1,0 +1,42 @@
+.background {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(to right, transparent 41%, #000 74%);
+}
+
+.helix {
+  position: absolute;
+  inset-block-start: 48%;
+  inset-inline-end: clamp(-4.5rem, -4vw, -1.75rem);
+  display: block;
+  width: clamp(14rem, 29vw, 24rem);
+  height: auto;
+  overflow: hidden;
+  opacity: 0.61;
+  filter: drop-shadow(0 0 4px rgb(153 145 247 / 24%));
+  mask-image: linear-gradient(to bottom, transparent, #000 16% 84%, transparent);
+  transform: translateY(-50%) rotate(13deg);
+}
+
+.twist {
+  animation: twist 10s linear infinite;
+}
+
+@keyframes twist {
+  to { transform: translateY(var(--dna-loop-distance)); }
+}
+
+@media (max-width: 52rem) {
+  .helix { width: clamp(12rem, 32vw, 16rem); opacity: 0.38; }
+}
+
+@media (max-width: 40rem) {
+  .background { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .twist { animation: none; }
+}

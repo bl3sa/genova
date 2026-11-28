@@ -291,6 +291,8 @@ button:disabled { cursor: wait; }
 }
 
 .explanation-label { margin-bottom: 0.32rem; color: var(--accent); font-size: 0.875rem; font-weight: 650; }
+.search-suggestion { margin-top: 0.65rem; color: #cdd2e5; font-size: 0.875rem; overflow-wrap: anywhere; }
+.search-suggestion button { padding-block: 0.18rem; color: #d3c5ff; font-weight: 650; text-decoration: underline; text-underline-offset: 0.2em; }
 .result-description, .advanced-view p, .glossary-facts dd { color: #d4daea; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
 .result-notice { margin-top: 1rem; color: var(--muted); font-size: 0.87rem; line-height: 1.55; }
 .advanced-view { margin-top: 1.1rem; border-top: 1px solid var(--line); }

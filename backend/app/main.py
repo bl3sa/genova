@@ -6,7 +6,8 @@ import httpx
 from fastapi import FastAPI, HTTPException, Query, Request
 
 from .config import Settings
-from .explorer.glossary import CATEGORY_BY_KEY, normalize_glossary_text, search_variants
+from .explorer.glossary import CATEGORY_BY_KEY, search_glossary
+from .explorer.matching import normalize_glossary_text
 from .explorer.models import ExplorerResult, GlossaryResult
 from .explorer.ncbi import SourceUnavailable
 from .explorer.service import explore
@@ -62,9 +63,9 @@ def create_app(
 
         return result
 
-    @application.get("/api/explore/glossary")
+    @application.get("/api/explore/glossary", response_model_exclude_unset=True)
     async def glossary(
-        q: Annotated[str, Query(description="Search variant names and definitions")] = "",
+        q: Annotated[str, Query(description="Search genetics terms or variant names and definitions")] = "",
         category: Annotated[str, Query(description="Filter by the glossary category name")] = "",
     ) -> GlossaryResult:
         query = normalize_query(q)
@@ -73,7 +74,7 @@ def create_app(
         if requested_category and matched_category is None:
             raise HTTPException(status_code=422, detail="Choose one of the listed glossary categories.")
 
-        return search_variants(query, matched_category)
+        return search_glossary(query, matched_category)
 
     return application
 

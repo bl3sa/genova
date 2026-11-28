@@ -34,11 +34,13 @@ class ExplorerResult(Explanation):
     sources: list[Source]
     notice: str | None = None
     glossary: GlossaryDetails | None = None
+    suggestion: str | None = None
 
 
 class GlossaryResult(BaseModel):
     categories: list[str]
     entries: list[ExplorerResult]
+    suggestion: str | None = None
 
 
 @dataclass(frozen=True)
@@ -50,3 +52,14 @@ class Evidence:
     explanation: Explanation
     facts: str = ""
     notice: str | None = None
+
+    def to_result(self, query: str) -> ExplorerResult:
+        return ExplorerResult(
+            query=query,
+            title=self.title,
+            type=self.type,
+            **self.explanation.model_dump(),
+            explanation_kind=self.kind,
+            sources=[self.source],
+            notice=self.notice,
+        )

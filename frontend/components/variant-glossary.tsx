@@ -1,14 +1,15 @@
 "use client";
 
 import { ChevronDown, LoaderCircle, Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type GlossaryResults, maxQueryLength } from "../lib/explorer";
 import { GlossaryDetails } from "./glossary-details";
 import { ResultSources } from "./result-sources";
+import { SpellingSuggestion } from "./spelling-suggestion";
 
 type GlossaryState =
   | { status: "loading" }
-  | { status: "ready"; entries: GlossaryResults["entries"] }
+  | { status: "ready"; data: GlossaryResults; query: string; category: string }
   | { status: "error"; message: string };
 
 const loadError = "The variant glossary couldn’t load. Check that FastAPI is running and try again.";
@@ -19,7 +20,9 @@ export function VariantGlossary() {
   const [categories, setCategories] = useState<string[]>([]);
   const [state, setState] = useState<GlossaryState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const searchInput = useRef<HTMLInputElement>(null);
   const term = query.trim();
+  const suggestion = state.status === "ready" && state.query === term && state.category === category ? state.data.suggestion : null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -33,7 +36,7 @@ export function VariantGlossary() {
           const data: GlossaryResults = await response.json();
           if (controller.signal.aborted) return;
           setCategories(data.categories);
-          setState({ status: "ready", entries: data.entries });
+          setState({ status: "ready", data, query: term, category });
         } else {
           const error = await response.json().catch(() => null);
           if (controller.signal.aborted) return;
@@ -55,7 +58,7 @@ export function VariantGlossary() {
     <section id="variant-glossary" className="shell glossary-section" aria-labelledby="glossary-heading">
       <div className="glossary-heading">
         <h2 id="glossary-heading">Variant glossary</h2>
-        <p>Browse genetic changes by category or search for a term. Open an entry for its mechanism, example, and sources.</p>
+        <p>Search genetics terms or browse variant definitions by category. Open an entry for its explanation and sources.</p>
       </div>
 
       <div className="glossary-filters">
@@ -63,7 +66,7 @@ export function VariantGlossary() {
           <label htmlFor="glossary-search">Search glossary</label>
           <div className="glossary-input">
             <Search size={18} aria-hidden="true" />
-            <input id="glossary-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} maxLength={maxQueryLength} autoComplete="off" placeholder="Search terms or definitions" />
+            <input id="glossary-search" ref={searchInput} type="search" value={query} onChange={(event) => setQuery(event.target.value)} maxLength={maxQueryLength} autoComplete="off" spellCheck={false} placeholder="Search terms or definitions" />
           </div>
         </div>
         <div>
@@ -87,25 +90,35 @@ export function VariantGlossary() {
           <button className="secondary-button" type="button" onClick={() => setAttempt((value) => value + 1)}>Try again</button>
         </div>
       )}
+      {suggestion && (
+        <SpellingSuggestion term={suggestion} onSelect={(correction) => {
+          setQuery(correction);
+          searchInput.current?.focus();
+        }} />
+      )}
       {state.status === "ready" && (
-        state.entries.length ? (
+        state.data.entries.length ? (
           <>
-            <p className="glossary-status" role="status">{state.entries.length} {state.entries.length === 1 ? "entry" : "entries"}</p>
+            <p className="glossary-status" role="status">
+              {state.data.entries.length} {state.data.entries.length === 1 ? "entry" : "entries"}
+              {suggestion && <span className="sr-only">Did you mean {suggestion}?</span>}
+            </p>
             <ul className="glossary-list">
-              {state.entries.map((entry) => (
+              {state.data.entries.map((entry) => (
                 <li key={entry.title}>
                   <details className="glossary-card">
                     <summary>
-                      <span><span className="glossary-term">{entry.title}</span><span className="glossary-category">{entry.glossary.category}</span></span>
+                      <span><span className="glossary-term">{entry.title}</span><span className="glossary-category">{entry.glossary?.category ?? "Genetics concept"}</span></span>
                       <ChevronDown size={19} aria-hidden="true" />
                     </summary>
                     <div className="glossary-content result-layout">
                       <div className="result-copy">
                         <p className="explanation-label">Glossary definition</p>
                         <p className="result-description">{entry.description}</p>
-                        <GlossaryDetails details={entry.glossary} />
+                        {entry.glossary && <GlossaryDetails details={entry.glossary} />}
+                        {entry.advanced_description && <p className="result-description mt-3">{entry.advanced_description}</p>}
                       </div>
-                      <ResultSources sources={entry.sources} originalLabels />
+                      <ResultSources sources={entry.sources} originalLabels={Boolean(entry.glossary)} />
                     </div>
                   </details>
                 </li>

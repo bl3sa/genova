@@ -7,11 +7,7 @@
 .intro {
   position: relative;
   isolation: isolate;
-  display: grid;
-  grid-template-columns: minmax(0, 2.2fr) minmax(12.5rem, 1fr);
-  align-items: end;
-  gap: 2rem;
-  padding: clamp(1.35rem, 3.1vw, 2.7rem);
+  padding: clamp(1.5rem, 4vw, 3.65rem) clamp(1.35rem, 3.1vw, 2.7rem);
   border: 1px solid #34324b;
   border-radius: 0.9rem;
   overflow: hidden;
@@ -30,7 +26,7 @@
 }
 
 .intro h1 {
-  max-width: 43rem;
+  max-width: min(50rem, 78%);
   margin-top: 0.8rem;
   font-family: var(--display-font);
   font-size: clamp(2.3rem, 4.8vw, 4.25rem);
@@ -48,21 +44,6 @@
   gap: 0.53rem;
   margin-top: 1.25rem;
 }
-
-.introStatus {
-  padding: 1.05rem 1.15rem;
-  border: 1px solid #34364e;
-  border-radius: 0.68rem;
-  background: #101323df;
-}
-
-.introStatus h2 { margin-bottom: 0.18rem; font-family: var(--display-font); font-size: 1.08rem; font-weight: 650; }
-.introStatus dl > div { padding-block: 0.58rem; }
-.introStatus dl > div + div { border-top: 1px solid var(--line); }
-.introStatus dl > div:last-child { padding-bottom: 0; }
-.introStatus dt { color: var(--muted); font-size: 0.82rem; }
-.introStatus dd { margin-top: 0.18rem; color: #cac9dd; font-size: 0.88rem; font-weight: 620; }
-.introStatus .localStatus { color: #cec0ff; }
 
 .panel {
   min-width: 0;
@@ -243,9 +224,7 @@
 
 @media (max-width: 52rem) {
   .workspace { padding-top: 1.55rem; }
-  .intro { grid-template-columns: 1fr; gap: 1.25rem; }
-  .introStatus dl { display: flex; flex-wrap: wrap; gap: 0.45rem 1.25rem; }
-  .introStatus dl > div, .introStatus dl > div + div { padding: 0.35rem 0 0; border: 0; }
+  .intro h1 { max-width: 100%; }
   .columns { grid-template-columns: 1fr; }
   .emptyStack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

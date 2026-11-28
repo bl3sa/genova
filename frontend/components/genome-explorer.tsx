@@ -27,7 +27,7 @@ export function GenomeExplorer() {
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
-    setQuery(term);
+    setQuery(value);
     setState({ status: "loading", query: term });
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.requestAnimationFrame(() => {
@@ -107,9 +107,13 @@ export function GenomeExplorer() {
 
       <div ref={results} tabIndex={-1} className={`shell results-region ${state.status === "idle" ? "results-idle" : ""}`} aria-label="Search results">
         <div className="sr-only" role="status">
-          {state.status === "success" ? `Showing results for ${state.result.title}.` : ""}
+          {state.status === "success" && (
+            state.result.suggestion
+              ? `Did you mean ${state.result.suggestion}? Showing results for ${state.result.title}.`
+              : `Showing results for ${state.result.title}.`
+          )}
         </div>
-        <ExplorerResult state={state} onRetry={(term) => void search(term)} />
+        <ExplorerResult state={state} onSearch={(term) => void search(term)} />
       </div>
 
       <section className="shell topics-section" aria-labelledby="topics-heading">

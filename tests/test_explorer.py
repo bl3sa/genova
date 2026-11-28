@@ -1,10 +1,12 @@
 import json
+from asyncio import sleep
 
 import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.config import Settings
+from backend.app.explorer import service
 from backend.app.explorer.variant_terms import VARIANT_TERMS
 from backend.app.main import create_app
 
@@ -130,6 +132,184 @@ def test_variant_browse_filters_by_category_and_partial_definition():
     assert empty.status_code == 200
     assert empty.json()["entries"] == []
     assert empty.json()["categories"] == response.json()["categories"]
+
+
+def test_variant_browse_ranks_exact_and_prefix_matches_above_partial_definitions():
+    with make_client(unexpected_request) as client:
+        exact = client.get("/api/explore/glossary", params={"q": "insertion"}).json()
+        prefix = client.get("/api/explore/glossary", params={"q": "IN"}).json()
+
+    assert [entry["title"] for entry in exact["entries"]][:2] == ["Insertion", "In-frame insertion/deletion"]
+    assert [entry["title"] for entry in prefix["entries"]][:3] == ["Insertion", "In-frame insertion/deletion", "Inversion"]
+    assert "suggestion" not in exact
+    assert "suggestion" not in prefix
+
+
+def test_variant_browse_filters_typo_corrections_by_category():
+    with make_client(unexpected_request) as client:
+        params = {"q": "Framsehift", "category": "Insertions and deletions"}
+        corrected = client.get("/api/explore/glossary", params=params).json()
+        params["category"] = "Chromosomal structural changes"
+        empty = client.get("/api/explore/glossary", params=params).json()
+
+    assert [entry["title"] for entry in corrected["entries"]] == ["Frameshift"]
+    assert corrected["suggestion"] == "Frameshift"
+    assert empty["entries"] == []
+    assert "suggestion" not in empty
+
+
+@pytest.mark.parametrize("query", ["frme", "xylophone", "rs12345"])
+def test_variant_browse_avoids_unrelated_spelling_matches(query):
+    with make_client(unexpected_request) as client:
+        response = client.get("/api/explore/glossary", params={"q": query}).json()
+
+    assert response["entries"] == []
+    assert "suggestion" not in response
+
+
+@pytest.mark.parametrize(
+    ("query", "title", "suggestion"),
+    [
+        ("MuTaToN", "Mutation", "mutation"),
+        ("mutattion", "Mutation", "mutation"),
+        ("mutetion", "Mutation", "mutation"),
+        ("mutatoin", "Mutation", "mutation"),
+        ("varient", "Genetic variant", "variant"),
+        ("heterozigous", "Heterozygous", "heterozygous"),
+        ("genom", "Genome", "genome"),
+        ("framsehift", "Frameshift", "Frameshift"),
+    ],
+)
+def test_explorer_suggests_existing_terms_after_exact_gene_lookup(query, title, suggestion):
+    def no_gene_match(request):
+        assert request.url.host == "api.ncbi.nlm.nih.gov"
+        return httpx.Response(200, json={"totalCount": 0})
+
+    with make_client(no_gene_match, Settings(ai_api_key="test")) as client:
+        response = client.get("/api/explore", params={"q": query})
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["query"] == query
+    assert result["title"] == title
+    assert result["suggestion"] == suggestion
+    assert result["explanation_kind"] == "editorial"
+    assert result["sources"]
+
+
+@pytest.mark.parametrize(
+    ("query", "title", "suggestion"),
+    [
+        ("mutaton", "Mutation", "mutation"),
+        ("varient", "Genetic variant", "variant"),
+        ("heterozigous", "Heterozygous", "heterozygous"),
+        ("genom", "Genome", "genome"),
+    ],
+)
+def test_glossary_search_returns_indexed_concepts_and_accepts_the_suggestion(query, title, suggestion):
+    with make_client(unexpected_request, Settings(ai_api_key="test")) as client:
+        response = client.get("/api/explore/glossary", params={"q": query})
+        chosen = client.get("/api/explore/glossary", params={"q": suggestion})
+        filtered = client.get(
+            "/api/explore/glossary", params={"q": query, "category": "Insertions and deletions"}
+        )
+
+    assert response.status_code == chosen.status_code == filtered.status_code == 200
+    result = response.json()
+    correction = result["entries"][0]
+    assert (correction["query"], correction["title"]) == (query, title)
+    assert "glossary" not in correction
+    assert correction["sources"][0]["name"] == "NHGRI"
+    assert result["suggestion"] == suggestion
+    chosen_result = chosen.json()
+    assert chosen_result["entries"][0]["title"] == title
+    assert chosen_result["entries"][0]["description"] == correction["description"]
+    assert "suggestion" not in chosen_result
+    assert filtered.json()["entries"] == []
+    assert "suggestion" not in filtered.json()
+
+
+def test_known_term_correction_does_not_wait_for_a_slow_gene_provider(monkeypatch):
+    monkeypatch.setattr(service, "LOCAL_TERM_GENE_PROBE_SECONDS", 0.01)
+    request_finished = False
+
+    async def slow_provider(request):
+        nonlocal request_finished
+        assert request.url.path.endswith("/gene/symbol/MUTATON/taxon/9606/dataset_report")
+        try:
+            await sleep(5)
+        finally:
+            request_finished = True
+        pytest.fail("Slow network lookup should be cancelled for this indexed typo")
+
+    with make_client(slow_provider) as client:
+        response = client.get("/api/explore", params={"q": "mutaton"})
+
+    assert request_finished
+    assert response.status_code == 200
+    assert response.json()["suggestion"] == "mutation"
+
+
+def test_explicit_gene_symbol_keeps_the_normal_lookup_budget(monkeypatch):
+    monkeypatch.setattr(service, "LOCAL_TERM_GENE_PROBE_SECONDS", 0)
+
+    async def exact_gene(request):
+        assert request.url.path.endswith("/gene/symbol/GENOM/taxon/9606/dataset_report")
+        await sleep(0)
+        return httpx.Response(200, json=gene_page("GENOM", "123"))
+
+    with make_client(exact_gene) as client:
+        response = client.get("/api/explore", params={"q": "GENOM"})
+
+    assert response.status_code == 200
+    result = response.json()
+    assert (result["title"], result["type"]) == ("GENOM", "gene")
+    assert "suggestion" not in result
+
+
+def test_explorer_can_find_a_unique_prefix_and_correct_a_typo_offline():
+    def source_unavailable(request):
+        assert request.url.host == "api.ncbi.nlm.nih.gov"
+        return httpx.Response(503)
+
+    with make_client(source_unavailable) as client:
+        prefix = client.get("/api/explore", params={"q": "muta"})
+        typo = client.get("/api/explore", params={"q": "mutaton"})
+        exact = client.get("/api/explore", params={"q": "mutation"})
+
+    assert prefix.status_code == typo.status_code == exact.status_code == 200
+    assert prefix.json()["title"] == typo.json()["title"] == exact.json()["title"] == "Mutation"
+    assert "suggestion" not in prefix.json()
+    assert "suggestion" not in exact.json()
+    assert typo.json()["suggestion"] == "mutation"
+
+
+def test_exact_gene_lookup_wins_over_a_term_correction():
+    def matching_gene(request):
+        assert request.url.path.endswith("/gene/symbol/GENOM/taxon/9606/dataset_report")
+        return httpx.Response(200, json=gene_page("GENOM", "123"))
+
+    with make_client(matching_gene) as client:
+        response = client.get("/api/explore", params={"q": "genom"})
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["type"] == "gene"
+    assert result["title"] == "GENOM"
+    assert "suggestion" not in result
+
+
+@pytest.mark.parametrize("query", ["DAN", "BRCA3", "rs12345", "xylophone", "geno"])
+def test_explorer_does_not_guess_for_short_unrelated_or_ambiguous_terms_or_identifiers(query):
+    def no_gene_match(request):
+        assert request.url.host == "api.ncbi.nlm.nih.gov"
+        return httpx.Response(200, json={"totalCount": 0})
+
+    with make_client(no_gene_match) as client:
+        response = client.get("/api/explore", params={"q": query})
+
+    assert response.status_code == 404
+    assert "suggestion" not in response.json()
 
 
 def test_variant_reference_flags_preserve_the_original_citation():

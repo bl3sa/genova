@@ -2,6 +2,7 @@ import { AlertCircle, BookOpen, ChevronDown, Dna, LoaderCircle } from "lucide-re
 import type { SearchState } from "../lib/explorer";
 import { GlossaryDetails } from "./glossary-details";
 import { ResultSources } from "./result-sources";
+import { SpellingSuggestion } from "./spelling-suggestion";
 
 const explanationLabels = {
   editorial: "Source-based explanation",
@@ -9,7 +10,7 @@ const explanationLabels = {
   source: "Source summary",
 };
 
-export function ExplorerResult({ state, onRetry }: { state: SearchState; onRetry: (query: string) => void }) {
+export function ExplorerResult({ state, onSearch }: { state: SearchState; onSearch: (query: string) => void }) {
   if (state.status === "idle") return null;
 
   if (state.status === "loading") {
@@ -28,7 +29,7 @@ export function ExplorerResult({ state, onRetry }: { state: SearchState; onRetry
           <AlertCircle className="mt-0.5 shrink-0" size={22} aria-hidden="true" />
           <div><h2>{state.title}</h2><p>{state.message}</p></div>
         </div>
-        {state.retry && <button className="secondary-button" type="button" onClick={() => onRetry(state.query)}>Try again</button>}
+        {state.retry && <button className="secondary-button" type="button" onClick={() => onSearch(state.query)}>Try again</button>}
       </div>
     );
   }
@@ -41,6 +42,7 @@ export function ExplorerResult({ state, onRetry }: { state: SearchState; onRetry
           {result.type === "gene" ? <Dna size={17} aria-hidden="true" /> : <BookOpen size={17} aria-hidden="true" />}
           {result.glossary?.category ?? (result.type === "gene" ? "Human gene" : "Genetics concept")}
         </p>
+        {result.suggestion && <SpellingSuggestion term={result.suggestion} onSelect={onSearch} />}
         <h2 id="result-title">{result.title}</h2>
         <p className="explanation-label">{result.glossary ? "Glossary definition" : explanationLabels[result.explanation_kind]}</p>
         <p className="result-description">{result.description}</p>

@@ -3,6 +3,7 @@ import {
   FlaskConical, MessageSquareText, Microscope,
 } from "lucide-react";
 import { AnalysisFileInput } from "./analysis-file-input";
+import { DnaBackground } from "./dna-background";
 import styles from "./analysis-workspace.module.css";
 
 const workflow = [
@@ -16,6 +17,7 @@ export function AnalysisWorkspace() {
   return (
     <div className={`shell ${styles.workspace}`}>
       <section className={styles.intro} aria-labelledby="analysis-title">
+        <DnaBackground />
         <div>
           <p className="eyebrow"><FlaskConical size={16} strokeWidth={1.8} aria-hidden="true" /> Genetic Analysis</p>
           <h1 id="analysis-title">From genetic data to <span>understandable insights.</span></h1>
@@ -24,13 +26,6 @@ export function AnalysisWorkspace() {
             <CloudUpload size={18} aria-hidden="true" /> Start genetic analysis
           </a>
         </div>
-        <aside className={styles.introStatus} aria-label="Workspace status">
-          <h2>Workspace status</h2>
-          <dl>
-            <div><dt>File format check</dt><dd className={styles.localStatus}>Available locally</dd></div>
-            <div><dt>Analysis and interpretation</dt><dd>In development</dd></div>
-          </dl>
-        </aside>
       </section>
 
       <section className={`${styles.panel} ${styles.workflow}`} aria-labelledby="workflow-heading">

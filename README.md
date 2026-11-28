@@ -109,7 +109,10 @@ Run the frontend checks from `frontend`. Stop its development server before the 
 ```powershell
 npm.cmd run typecheck
 npm.cmd run build
+npm.cmd run test:e2e
 ```
+
+The Playwright suite starts its own production frontend and FastAPI server. On Windows it uses installed Google Chrome. Set `PLAYWRIGHT_CHANNEL` to `msedge` to use installed Edge. On other platforms, install the test browser with `npx playwright install chromium` before running the suite.
 
 To check FastAPI directly while it is running, use PowerShell.
 
