@@ -14,8 +14,10 @@ CATEGORY_BY_KEY = {normalize_glossary_text(category): category for category in C
 ALIASES = {
     "germline": "Germline mutation",
     "somatic": "Somatic mutation",
-    "point mutation": "Point mutation (substitution)",
-    "substitution": "Point mutation (substitution)",
+    "point mutation": "Single-nucleotide substitution",
+    "substitution": "Single-nucleotide substitution",
+    "single nucleotide substitution": "Single-nucleotide substitution",
+    "point mutation (substitution)": "Single-nucleotide substitution",
     "silent": "Silent / synonymous",
     "silent mutation": "Silent / synonymous",
     "synonymous": "Silent / synonymous",
@@ -33,8 +35,8 @@ ALIASES = {
 }
 
 CHROMOSOME_REFERENCE_NOTE = (
-    "The supplied MedlinePlus link covers changes in chromosome number. "
-    "Check this entry against a reference about chromosome structure."
+    "This entry describes structural chromosome changes, not numerical "
+    "chromosome abnormalities such as trisomy or monosomy."
 )
 VERIFICATION_NOTES = {
     "Germline mutation": [
@@ -46,8 +48,8 @@ VERIFICATION_NOTES = {
         "The inheritance exception in the impact section concerns gonadal mosaicism, when some egg or sperm cells carry the change."
     ],
     "Point mutation (substitution)": [
-        "This entry describes substitutions. The linked NHGRI glossary uses ‘point mutation’ "
-        "more broadly to include a change, addition or deletion of a single base pair."
+          "This entry describes a substitution of one nucleotide for another. "
+          "The term point mutation is sometimes used more broadly for single-base changes."
     ],
     "Nonsense": [
         "The example uses RNA codons. The definition describes the underlying DNA substitution."
